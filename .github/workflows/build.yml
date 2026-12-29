@@ -1,0 +1,42 @@
+name: build-wimlib-windows
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: read
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout wimlib
+        uses: actions/checkout@v4
+        with:
+          repository: ebiggers/wimlib
+          ref: v1.14.5
+          path: wimlib
+          fetch-depth: 0
+      - name: Setup MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            autoconf
+            automake
+            git
+            libtool
+            make
+            mingw-w64-x86_64-gcc
+            pkgconf
+      - name: Build
+        run: |
+          cd wimlib
+          CFLAGS="$DEF_CFLAGS" ./tools/windows-build.sh
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: wimlib-windows-x86_64
+          path: wimlib/wimlib-*-bin/**
